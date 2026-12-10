@@ -83,14 +83,6 @@ Para ver cada um dos documentos minunciosamente:
 </td>
 </tr>
 <tr>
-<td align="center"><b>Inteligência Artificial</b></td>
-<td align="center">
-<img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/ollama.svg" width="50" style="margin: 0 8px;"/>
-<img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/openai-light.svg" width="50" style="margin: 0 8px;"/>
-<img src="https://cdn.simpleicons.org/langgraph/7FC8FF" width="50" style="margin: 0 8px;"/>
-</td>
-</tr>
-<tr>
 <td align="center"><b>Ferramenta de Testes</b></td>
 <td align="center">
 <img src="https://cdn.simpleicons.org/pytest/FFFFFF" width="50" style="margin: 0 8px;"/>
