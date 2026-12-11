@@ -7,8 +7,8 @@
 
 ## 1. Infraestrutura Local e Fundação do Monólito Modular
 
-- [ ] 1.1 Configurar `docker-compose.yml` com PostgreSQL e Redis (com healthchecks e volumes locais) e arquivos `.env.example`, verificando que ambos os serviços sobem saudáveis com `docker compose up -d`
-- [ ] 1.2 Inicializar o projeto Python com `uv` em `backend/` (`pyproject.toml`, FastAPI, SQLAlchemy Async, Alembic, Pydantic Settings, `arq`, `redis`, `pwdlib[argon2]`, `pytest`, `httpx`) estruturado em `src/contracts/`, `src/product/` e `src/ai_engine/`, verificando `uv run pytest` em rota `/health`
+- [x] 1.1 Configurar `docker-compose.yml` com PostgreSQL e Redis (com healthchecks e volumes locais) e arquivos `.env.example`, verificando que ambos os serviços sobem saudáveis com `docker compose up -d`
+- [x] 1.2 Inicializar o projeto Python com `uv` em `backend/` (`pyproject.toml`, FastAPI, SQLAlchemy Async, Alembic, Pydantic Settings, `arq`, `redis`, `pwdlib[argon2]`, `pytest`, `httpx`) estruturado em `src/contracts/`, `src/product/` e `src/ai_engine/`, verificando `uv run pytest` em rota `/health`
 - [ ] 1.3 `[CO-IMPL]` Configurar fábrica de sessões SQLAlchemy Async, Alembic e cliente Redis — deixando `TODO(human)` para o desenvolvedor implementar a verificação de conectividade/ciclo de vida do Redis e o teste automatizado que proíbe imports de `ai_engine` dentro de `product/domain` — verificando aprovação na suíte `pytest`
 - [ ] 1.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 1 (papel de `contracts/` no Monólito Modular, pool async do Postgres vs. cliente Redis e isolamento de camadas), marcando concluído após validação das respostas
 
