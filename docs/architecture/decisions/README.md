@@ -11,6 +11,7 @@ Este diretório registra as decisões arquiteturais relevantes do **Syllabum**, 
 | [ADR-003](./ADR-003-post-approval-immutability-and-sequential-section-gating.md) | Imutabilidade Estrutural Pós-Aprovação, Camada `item_progress` e Bloqueio Sequencial Derivado | `Accepted` | 2026-12-11 | Snapshot imutável, *fork* de briefing e desbloqueio sequencial no backend |
 | [ADR-004](./ADR-004-async-jobs-arq-redis-and-polling.md) | Execução Assíncrona com `ARQ + Redis`, Registro em `job_runs` e Polling Curto no Frontend | `Accepted` | 2026-12-11 | Fila `asyncio`, locks atômicos no Redis e progresso via polling |
 | [ADR-005](./ADR-005-server-side-session-auth-httponly-redis.md) | Autenticação Completa no MVP com Sessões Server-Side (`HttpOnly` + Redis) e Argon2id | `Accepted` | 2026-12-11 | Sessões no Redis, proteção XSS/CSRF e rate limiting |
+| [ADR-006](./ADR-006-backend-packaging-and-infra-lifecycle.md) | Empacotamento `src/` com Hatchling e Ciclo de Vida Explícito de Infraestrutura (`lifespan` + Factories) | `Accepted` | 2026-12-11 | Pools async no `lifespan` (`app.state`) e pacotes editáveis em `src/` |
 
 ## Convenções
 
