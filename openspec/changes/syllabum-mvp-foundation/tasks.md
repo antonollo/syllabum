@@ -14,10 +14,10 @@
 
 ## 2. Autenticação Server-Side com Sessões `HttpOnly` e Redis (`user-auth`)
 
-- [ ] 2.1 Criar modelo `users` com migração Alembic, utilitário de hash Argon2id e repositório de usuários, verificando `alembic upgrade head` e testes unitários de hash e rejeição de e-mail duplicado
-- [ ] 2.2 `[CO-IMPL]` Estruturar o gerenciador de sessões e o rate limiter no Redis — deixando `TODO(human)` para o desenvolvedor implementar a persistência/leitura/revogação de `session:{token_hash}` com TTL e o contador de rate limit (`INCR` + `EXPIRE`) — verificando com testes de integração contra o Redis
-- [ ] 2.3 Implementar endpoints `/api/v1/auth/register`, `/login`, `/logout` e `/me` com cookie `HttpOnly; SameSite=Lax`, validação de `Origin` contra CSRF e dependência `get_current_user`, verificando com `pytest` todos os cenários de `specs/user-auth/spec.md`
-- [ ] 2.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 2 (cookies `HttpOnly` vs. `localStorage`, XSS vs. CSRF, revogação via `DEL`/TTL no Redis vs. JWT stateless), marcando concluído após validação das respostas
+- [x] 2.1 Criar modelo `users` com migração Alembic, utilitário de hash Argon2id e repositório de usuários, verificando `alembic upgrade head` e testes unitários de hash e rejeição de e-mail duplicado
+- [x] 2.2 `[CO-IMPL]` Estruturar o gerenciador de sessões e o rate limiter no Redis — deixando `TODO(human)` para o desenvolvedor implementar a persistência/leitura/revogação de `session:{token_hash}` com TTL e o contador de rate limit (`INCR` + `EXPIRE`) — verificando com testes de integração contra o Redis
+- [x] 2.3 Implementar endpoints `/api/v1/auth/register`, `/login`, `/logout` e `/me` com cookie `HttpOnly; SameSite=Lax`, validação de `Origin` contra CSRF e dependência `get_current_user`, verificando com `pytest` todos os cenários de `specs/user-auth/spec.md`
+- [x] 2.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 2 (cookies `HttpOnly` vs. `localStorage`, XSS vs. CSRF, revogação via `DEL`/TTL no Redis vs. JWT stateless), marcando concluído após validação das respostas
 
 ## 3. Contratos `LearningEnginePort`, Fila ARQ + Redis e `FakeAdapter` (`async-jobs`)
 

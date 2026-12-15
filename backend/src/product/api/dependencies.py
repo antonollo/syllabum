@@ -1,8 +1,19 @@
 from collections.abc import AsyncIterator
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request, status
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from product.application.auth_service import AuthService
+from product.config import Settings
+from product.domain.auth import UnauthenticatedError
+from product.infrastructure.db.models.user import User
+from product.infrastructure.security import RedisRateLimiter, RedisSessionStore
+
+
+def get_app_settings(request: Request) -> Settings:
+    """Dependência FastAPI que expõe o Settings vinculado à instância da aplicação."""
+    return request.app.state.settings
 
 
 async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -15,3 +26,55 @@ async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
 def get_redis(request: Request) -> Redis:
     """Dependência FastAPI que expõe o cliente Redis gerenciado pelo lifespan."""
     return request.app.state.redis
+
+
+def get_session_store(
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_app_settings),
+) -> RedisSessionStore:
+    """Fornece o gerenciador de sessões no Redis configurado com o TTL da aplicação."""
+    return RedisSessionStore(
+        redis=redis,
+        default_ttl_seconds=settings.session_ttl_seconds,
+    )
+
+
+def get_rate_limiter(
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_app_settings),
+) -> RedisRateLimiter:
+    """Fornece o rate limiter de autenticação configurado com janela e limite do Settings."""
+    return RedisRateLimiter(
+        redis=redis,
+        max_attempts=settings.auth_rate_limit_max_attempts,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
+
+
+def get_auth_service(
+    session: AsyncSession = Depends(get_db_session),
+    session_store: RedisSessionStore = Depends(get_session_store),
+    rate_limiter: RedisRateLimiter = Depends(get_rate_limiter),
+) -> AuthService:
+    """Monta o serviço de aplicação `AuthService` para a requisição atual."""
+    return AuthService(
+        session=session,
+        session_store=session_store,
+        rate_limiter=rate_limiter,
+    )
+
+
+async def get_current_user(
+    request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: Settings = Depends(get_app_settings),
+) -> User:
+    """Valida o cookie HttpOnly de sessão no Redis e retorna o usuário autenticado."""
+    raw_token = request.cookies.get(settings.session_cookie_name)
+    try:
+        return await auth_service.get_authenticated_user(raw_token=raw_token)
+    except UnauthenticatedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+        ) from exc
