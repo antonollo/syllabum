@@ -2,7 +2,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from product.api.middleware.csrf import CSRFOriginMiddleware
+from product.api.routes.auth import router as auth_router
 from product.api.routes.health import router as health_router
 from product.config import Settings, get_settings
 from product.infrastructure.db.session import create_db_engine, create_session_factory
@@ -38,7 +41,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debug=resolved_settings.app_debug,
         lifespan=lifespan,
     )
+
+    # Ordem importa no FastAPI/Starlette: o último adicionado executa primeiro na entrada.
+    # Assim, CORSMiddleware processa preflights/headers antes do CSRFOriginMiddleware.
+    app.add_middleware(
+        CSRFOriginMiddleware,
+        allowed_origins=resolved_settings.cors_origin_list,
+        session_cookie_name=resolved_settings.session_cookie_name,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Accept"],
+    )
+
     app.include_router(health_router)
+    app.include_router(auth_router)
     return app
 
 

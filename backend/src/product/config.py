@@ -22,10 +22,16 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     session_cookie_name: str = "syllabum_session"
     session_ttl_seconds: int = 604800
+    auth_rate_limit_max_attempts: int = 5
+    auth_rate_limit_window_seconds: int = 60
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.app_env.lower() not in {"development", "test", "local"}
 
 
 @lru_cache
