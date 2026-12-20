@@ -79,7 +79,9 @@ class BriefingRepository:
         briefing = await self.get_by_id(briefing_id)
         if briefing is None:
             raise BriefingNotFoundError(briefing_id)
+        now = approved_at or datetime.now(UTC)
         briefing.status = BriefingStatus.APPROVED.value
-        briefing.approved_at = approved_at or datetime.now(UTC)
+        briefing.approved_at = now
+        briefing.updated_at = now
         await self._session.flush()
         return briefing
