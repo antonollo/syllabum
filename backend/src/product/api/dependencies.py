@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 
+from arq.connections import ArqRedis
 from fastapi import Depends, HTTPException, Request, status
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -8,6 +9,7 @@ from product.application.auth_service import AuthService
 from product.config import Settings
 from product.domain.auth import UnauthenticatedError
 from product.infrastructure.db.models.user import User
+from product.infrastructure.jobs import JobDispatcher, RedisJobLockManager
 from product.infrastructure.security import RedisRateLimiter, RedisSessionStore
 
 
@@ -26,6 +28,35 @@ async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
 def get_redis(request: Request) -> Redis:
     """Dependência FastAPI que expõe o cliente Redis gerenciado pelo lifespan."""
     return request.app.state.redis
+
+
+def get_arq_pool(request: Request) -> ArqRedis:
+    """Dependência FastAPI que expõe o pool ARQ para enfileiramento de jobs."""
+    return request.app.state.arq_pool
+
+
+def get_job_lock_manager(
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_app_settings),
+) -> RedisJobLockManager:
+    """Fornece o gerenciador de locks distribuídos de jobs configurado com o TTL padrão."""
+    return RedisJobLockManager(
+        redis=redis,
+        default_ttl_seconds=settings.job_lock_ttl_seconds,
+    )
+
+
+def get_job_dispatcher(
+    session: AsyncSession = Depends(get_db_session),
+    lock_manager: RedisJobLockManager = Depends(get_job_lock_manager),
+    arq_pool: ArqRedis = Depends(get_arq_pool),
+) -> JobDispatcher:
+    """Fornece o `JobDispatcher` para enfileiramento não-bloqueante de jobs assíncronos."""
+    return JobDispatcher(
+        session=session,
+        lock_manager=lock_manager,
+        arq_pool=arq_pool,
+    )
 
 
 def get_session_store(
