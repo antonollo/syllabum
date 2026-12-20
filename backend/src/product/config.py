@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from arq.connections import RedisSettings
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 604800
     auth_rate_limit_max_attempts: int = 5
     auth_rate_limit_window_seconds: int = 60
+    job_lock_ttl_seconds: int = 600
+    arq_job_timeout_seconds: int = 300
+    ai_engine_step_delay_seconds: float = 0.0
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -32,6 +36,10 @@ class Settings(BaseSettings):
     @property
     def cookie_secure(self) -> bool:
         return self.app_env.lower() not in {"development", "test", "local"}
+
+    @property
+    def arq_redis_settings(self) -> RedisSettings:
+        return RedisSettings.from_dsn(self.redis_url)
 
 
 @lru_cache

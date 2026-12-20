@@ -21,10 +21,10 @@
 
 ## 3. Contratos `LearningEnginePort`, Fila ARQ + Redis e `FakeAdapter` (`async-jobs`)
 
-- [ ] 3.1 Implementar em `src/contracts/` os schemas Pydantic estritos (entrada de Briefing, ementa de Proposta `sections -> planned_items` com exclusões explícitas, rotas de Feedback e trilha sintetizada `Section -> SectionItem[STUDY | ACTIVITY | MILESTONE]` no modelo *Contextual Bridge*) e o `Protocol` `LearningEnginePort`, verificando validação de contratos com testes unitários
-- [ ] 3.2 Criar modelo e migração `job_runs` no PostgreSQL e implementar `FakeLearningEngineAdapter` determinístico em `src/ai_engine/` cobrindo geração inicial, as 3 rotas de feedback (`LOCAL`, `TARGETED`, `DEEP_RESEARCH`) e síntese, verificando com testes de contrato
-- [ ] 3.3 `[CO-IMPL]` Configurar `JobDispatcher`, worker `ARQ` e endpoint `GET /api/v1/jobs/{job_id}` — deixando `TODO(human)` para o desenvolvedor implementar o lock atômico de concorrência no Redis (`SET NX EX`), a atualização de `current_step`/`status` do `JobRun` e a liberação garantida do lock em `finally` — verificando todos os cenários de `specs/async-jobs/spec.md` via `pytest`
-- [ ] 3.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 3 (funcionamento do worker ARQ, consistência entre estado efêmero no Redis e `job_runs` no Postgres, locks atômicos `SET NX EX` e substituição futura do `FakeAdapter`), marcando concluído após validação das respostas
+- [x] 3.1 Implementar em `src/contracts/` os schemas Pydantic estritos (entrada de Briefing, ementa de Proposta `sections -> planned_items` com exclusões explícitas, rotas de Feedback e trilha sintetizada `Section -> SectionItem[STUDY | ACTIVITY | MILESTONE]` no modelo *Contextual Bridge*) e o `Protocol` `LearningEnginePort`, verificando validação de contratos com testes unitários
+- [x] 3.2 Criar modelo e migração `job_runs` no PostgreSQL e implementar `FakeLearningEngineAdapter` determinístico em `src/ai_engine/` cobrindo geração inicial, as 3 rotas de feedback (`LOCAL`, `TARGETED`, `DEEP_RESEARCH`) e síntese, verificando com testes de contrato
+- [x] 3.3 `[CO-IMPL]` Configurar `JobDispatcher`, worker `ARQ` e endpoint `GET /api/v1/jobs/{job_id}` — deixando `TODO(human)` para o desenvolvedor implementar o lock atômico de concorrência no Redis (`SET NX EX`), a atualização de `current_step`/`status` do `JobRun` e a liberação garantida do lock em `finally` — verificando todos os cenários de `specs/async-jobs/spec.md` via `pytest`
+- [x] 3.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 3 (funcionamento do worker ARQ, consistência entre estado efêmero no Redis e `job_runs` no Postgres, locks atômicos `SET NX EX` e substituição futura do `FakeAdapter`), marcando concluído após validação das respostas
 
 ## 4. Domínio de Briefings e Propostas Versionadas (`briefing-and-proposals`)
 

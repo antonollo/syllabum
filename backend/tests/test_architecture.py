@@ -2,6 +2,8 @@ import ast
 from pathlib import Path
 
 DOMAIN_ROOT = Path(__file__).resolve().parents[1] / "src" / "product" / "domain"
+CONTRACTS_ROOT = Path(__file__).resolve().parents[1] / "src" / "contracts"
+FORBIDDEN_CONTRACT_IMPORTS = ("product", "ai_engine", "fastapi", "sqlalchemy", "redis", "arq")
 
 
 def find_forbidden_ai_engine_imports(domain_root: Path) -> list[str]:
@@ -49,3 +51,32 @@ def test_architecture_guard_detects_forbidden_ai_engine_import(tmp_path: Path) -
     violations = find_forbidden_ai_engine_imports(tmp_path)
 
     assert len(violations) == 2
+
+
+def find_forbidden_imports(root: Path, forbidden_prefixes: tuple[str, ...]) -> list[str]:
+    """Inspect `.py` files under `root` and report imports matching `forbidden_prefixes`."""
+    violations: list[str] = []
+    for file_path in sorted(root.rglob("*.py")):
+        tree = ast.parse(file_path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if any(
+                        alias.name == prefix or alias.name.startswith(f"{prefix}.")
+                        for prefix in forbidden_prefixes
+                    ):
+                        violations.append(f"{file_path.name}:{node.lineno}: {alias.name}")
+            elif isinstance(node, ast.ImportFrom) and node.module is not None:
+                if any(
+                    node.module == prefix or node.module.startswith(f"{prefix}.")
+                    for prefix in forbidden_prefixes
+                ):
+                    violations.append(f"{file_path.name}:{node.lineno}: {node.module}")
+    return violations
+
+
+def test_contracts_package_has_no_product_ai_or_infra_dependencies() -> None:
+    violations = find_forbidden_imports(CONTRACTS_ROOT, FORBIDDEN_CONTRACT_IMPORTS)
+    assert (
+        violations == []
+    ), f"Imports proibidos em contracts/: {violations}"
