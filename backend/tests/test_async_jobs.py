@@ -589,8 +589,13 @@ async def test_worker_startup_and_tasks_cover_feedback_revision_and_synthesis() 
 
     try:
         assert isinstance(ctx["learning_engine"], LearningEnginePort)
+        assert callable(ctx.get("on_initial_proposal_result"))
+        assert callable(ctx.get("on_feedback_revision_result"))
         assert WorkerSettings.max_tries == 1
         assert len(WorkerSettings.functions) == 3
+
+        # Este teste valida o lifecycle isolado da fila sem criar registros em `briefings`.
+        ctx["on_feedback_revision_result"] = None
 
         session_factory = ctx["session_factory"]
         lock_manager: RedisJobLockManager = ctx["lock_manager"]  # type: ignore[assignment]

@@ -28,10 +28,10 @@
 
 ## 4. Domínio de Briefings e Propostas Versionadas (`briefing-and-proposals`)
 
-- [ ] 4.1 Criar modelos e migrações de `briefings` (incluindo `parent_briefing_id` para *fork*) e `proposal_versions` (`v1..vN`, status `DRAFT | REJECTED | APPROVED`, `route_taken`, ementa estruturada de seções e itens planejados `STUDY | ACTIVITY | MILESTONE`, resumo do projeto, fontes e exclusões explícitas), verificando constraints no PostgreSQL
-- [ ] 4.2 `[CO-IMPL]` Estruturar casos de uso de criação de briefing, revisão com feedback, aprovação e *fork* — deixando `TODO(human)` para o desenvolvedor implementar as invariantes da máquina de estados (transição `DRAFT -> REJECTED` ao criar `vN+1`, bloqueio de alterações pós-`APPROVED` e clonagem limpa no *fork*) — verificando com testes unitários de domínio
-- [ ] 4.3 Expor endpoints REST de briefings e propostas (`/api/v1/briefings`, detalhe, *fork*, listagem de versões, envio de feedback `202` e aprovação `202`) com isolamento estrito por `user_id`, verificando todos os cenários de `specs/briefing-and-proposals/spec.md` via `pytest`
-- [ ] 4.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 4 (máquina de estados do planejamento, auditoria de `ProposalVersion`, roteamento inteligente de feedback e fronteira de imutabilidade), marcando concluído após validação das respostas
+- [x] 4.1 Criar modelos e migrações de `briefings` (incluindo `parent_briefing_id` para *fork*) e `proposal_versions` (`v1..vN`, status `DRAFT | REJECTED | APPROVED`, `route_taken`, ementa estruturada de seções e itens planejados `STUDY | ACTIVITY | MILESTONE`, resumo do projeto, fontes e exclusões explícitas), verificando constraints no PostgreSQL
+- [x] 4.2 `[CO-IMPL]` Estruturar casos de uso de criação de briefing, revisão com feedback, aprovação e *fork* — deixando `TODO(human)` para o desenvolvedor implementar as invariantes da máquina de estados (transição `DRAFT -> REJECTED` ao criar `vN+1`, bloqueio de alterações pós-`APPROVED` e clonagem limpa no *fork*) — verificando com testes unitários de domínio
+- [x] 4.3 Expor endpoints REST de briefings e propostas (`/api/v1/briefings`, detalhe, *fork*, listagem de versões, envio de feedback `202` e aprovação `202`) com isolamento estrito por `user_id`, verificando todos os cenários de `specs/briefing-and-proposals/spec.md` via `pytest`
+- [x] 4.4 `[CHECKPOINT]` Preparar e conduzir bateria de perguntas sobre a Fase 4 (máquina de estados do planejamento, auditoria de `ProposalVersion`, roteamento inteligente de feedback e fronteira de imutabilidade), marcando concluído após validação das respostas
 
 ## 5. Síntese *Contextual Bridge*, Imutabilidade, Bloqueio Sequencial e Execução (`learning-paths`)
 

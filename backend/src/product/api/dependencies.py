@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from product.application.auth_service import AuthService
+from product.application.briefing_service import BriefingService
 from product.config import Settings
 from product.domain.auth import UnauthenticatedError
 from product.infrastructure.db.models.user import User
@@ -56,6 +57,17 @@ def get_job_dispatcher(
         session=session,
         lock_manager=lock_manager,
         arq_pool=arq_pool,
+    )
+
+
+def get_briefing_service(
+    session: AsyncSession = Depends(get_db_session),
+    dispatcher: JobDispatcher = Depends(get_job_dispatcher),
+) -> BriefingService:
+    """Monta o serviço de aplicação `BriefingService` para a requisição atual."""
+    return BriefingService(
+        session=session,
+        dispatcher=dispatcher,
     )
 
 

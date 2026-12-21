@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 import uuid
 
@@ -21,7 +22,19 @@ from product.domain.jobs import JobTargetType
 from product.infrastructure.jobs.locks import RedisJobLockManager
 from product.infrastructure.worker.lifecycle import execute_job_with_lifecycle
 
-ResultPersistHook = Callable[[uuid.UUID, Any], Awaitable[uuid.UUID | None]]
+
+@dataclass(frozen=True, slots=True)
+class JobResultContext:
+    """Contexto passado aos hooks de persistência de resultado ao final de um job."""
+
+    job_id: uuid.UUID
+    target_type: JobTargetType
+    target_id: uuid.UUID
+    payload: dict[str, Any]
+    session_factory: async_sessionmaker[AsyncSession]
+
+
+ResultPersistHook = Callable[[JobResultContext, Any], Awaitable[uuid.UUID | None]]
 
 
 def _extract_worker_dependencies(
@@ -58,6 +71,13 @@ async def run_initial_proposal_job(
     parsed_target_id = uuid.UUID(target_id)
     briefing = BriefingInput.model_validate(payload["briefing"])
     on_result: ResultPersistHook | None = ctx.get("on_initial_proposal_result")
+    result_ctx = JobResultContext(
+        job_id=parsed_job_id,
+        target_type=parsed_target_type,
+        target_id=parsed_target_id,
+        payload=payload,
+        session_factory=session_factory,
+    )
 
     async def _work(report_step: StepReporter) -> uuid.UUID | None:
         proposal: ProposalPayload = await learning_engine.generate_initial_proposal(
@@ -65,7 +85,7 @@ async def run_initial_proposal_job(
             on_step=report_step,
         )
         if on_result is not None:
-            return await on_result(parsed_job_id, proposal)
+            return await on_result(result_ctx, proposal)
         return _resolve_placeholder_result_id(payload)
 
     job_run = await execute_job_with_lifecycle(
@@ -96,6 +116,13 @@ async def run_feedback_revision_job(
     briefing = BriefingInput.model_validate(payload["briefing"])
     feedback = FeedbackInput.model_validate(payload["feedback"])
     on_result: ResultPersistHook | None = ctx.get("on_feedback_revision_result")
+    result_ctx = JobResultContext(
+        job_id=parsed_job_id,
+        target_type=parsed_target_type,
+        target_id=parsed_target_id,
+        payload=payload,
+        session_factory=session_factory,
+    )
 
     async def _work(report_step: StepReporter) -> uuid.UUID | None:
         revision: FeedbackRevisionOutput = (
@@ -106,7 +133,7 @@ async def run_feedback_revision_job(
             )
         )
         if on_result is not None:
-            return await on_result(parsed_job_id, revision)
+            return await on_result(result_ctx, revision)
         return _resolve_placeholder_result_id(payload)
 
     job_run = await execute_job_with_lifecycle(
@@ -137,6 +164,13 @@ async def run_synthesize_path_job(
     briefing = BriefingInput.model_validate(payload["briefing"])
     approved_proposal = ProposalPayload.model_validate(payload["approved_proposal"])
     on_result: ResultPersistHook | None = ctx.get("on_synthesize_path_result")
+    result_ctx = JobResultContext(
+        job_id=parsed_job_id,
+        target_type=parsed_target_type,
+        target_id=parsed_target_id,
+        payload=payload,
+        session_factory=session_factory,
+    )
 
     async def _work(report_step: StepReporter) -> uuid.UUID | None:
         learning_path: SynthesizedLearningPath = (
@@ -147,7 +181,7 @@ async def run_synthesize_path_job(
             )
         )
         if on_result is not None:
-            return await on_result(parsed_job_id, learning_path)
+            return await on_result(result_ctx, learning_path)
         return _resolve_placeholder_result_id(payload)
 
     job_run = await execute_job_with_lifecycle(
