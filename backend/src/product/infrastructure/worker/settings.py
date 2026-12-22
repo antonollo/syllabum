@@ -11,9 +11,24 @@ from contracts import (
     FeedbackRevisionOutput,
     LearningEnginePort,
     ProposalPayload,
+    SynthesizedLearningPath,
 )
 from product.application.briefing_service import BriefingService
 from product.config import Settings, get_settings
+from product.domain.briefings import (
+    BriefingNotFoundError,
+    BriefingStatus,
+    ProposalNotFoundError,
+    ProposalStatus,
+)
+from product.domain.learning_paths import LearningPathSynthesisStateError
+from product.infrastructure.db.repositories.briefing_repository import BriefingRepository
+from product.infrastructure.db.repositories.learning_path_repository import (
+    LearningPathRepository,
+)
+from product.infrastructure.db.repositories.proposal_version_repository import (
+    ProposalVersionRepository,
+)
 from product.infrastructure.db.session import create_db_engine, create_session_factory
 from product.infrastructure.jobs.locks import RedisJobLockManager
 from product.infrastructure.redis import close_redis_client, create_redis_client
@@ -67,6 +82,54 @@ async def persist_feedback_revision_result(
         return proposal_version.id
 
 
+async def persist_synthesized_path_result(
+    result_ctx: JobResultContext,
+    synthesized: SynthesizedLearningPath,
+) -> uuid.UUID:
+    """Persiste a trilha congelada Contextual Bridge + `item_progress` ao concluir `SYNTHESIZE_PATH`."""
+    briefing_id = _resolve_briefing_id(result_ctx)
+    raw_proposal_id = result_ctx.payload.get("proposal_version_id")
+    parsed_proposal_id = (
+        uuid.UUID(raw_proposal_id)
+        if isinstance(raw_proposal_id, str) and raw_proposal_id
+        else None
+    )
+
+    async with result_ctx.session_factory() as session:
+        briefing = await BriefingRepository(session).get_by_id(briefing_id)
+        if briefing is None:
+            raise BriefingNotFoundError(briefing_id)
+        if BriefingStatus(briefing.status) != BriefingStatus.APPROVED:
+            raise LearningPathSynthesisStateError(
+                f"Briefing '{briefing.id}' must be APPROVED before persisting a learning path."
+            )
+
+        proposal_repo = ProposalVersionRepository(session)
+        proposal = (
+            await proposal_repo.get_by_id(parsed_proposal_id)
+            if parsed_proposal_id is not None
+            else await proposal_repo.get_approved(briefing_id=briefing.id)
+        )
+        if proposal is None or proposal.briefing_id != briefing.id:
+            raise ProposalNotFoundError(
+                briefing_id=briefing.id,
+                proposal_id=parsed_proposal_id,
+            )
+        if ProposalStatus(proposal.status) != ProposalStatus.APPROVED:
+            raise LearningPathSynthesisStateError(
+                f"Proposal '{proposal.id}' must be APPROVED before persisting a learning path."
+            )
+
+        learning_path = await LearningPathRepository(session).create_from_synthesis(
+            user_id=briefing.user_id,
+            briefing_id=briefing.id,
+            proposal_version_id=proposal.id,
+            synthesized=synthesized,
+        )
+        await session.commit()
+        return learning_path.id
+
+
 async def on_startup(ctx: dict[str, Any]) -> None:
     """Inicializa Engine async do Postgres, Redis, LockManager, Motor de IA e hooks de persistência."""
     settings: Settings = ctx.get("settings") or get_settings()
@@ -91,6 +154,7 @@ async def on_startup(ctx: dict[str, Any]) -> None:
     ctx["learning_engine"] = learning_engine
     ctx.setdefault("on_initial_proposal_result", persist_initial_proposal_result)
     ctx.setdefault("on_feedback_revision_result", persist_feedback_revision_result)
+    ctx.setdefault("on_synthesize_path_result", persist_synthesized_path_result)
 
 
 async def on_shutdown(ctx: dict[str, Any]) -> None:

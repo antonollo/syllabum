@@ -5,6 +5,7 @@ from product.infrastructure.worker.settings import (
     on_startup,
     persist_feedback_revision_result,
     persist_initial_proposal_result,
+    persist_synthesized_path_result,
 )
 from product.infrastructure.worker.tasks import (
     JobResultContext,
@@ -24,6 +25,7 @@ __all__ = [
     "on_startup",
     "persist_feedback_revision_result",
     "persist_initial_proposal_result",
+    "persist_synthesized_path_result",
     "run_feedback_revision_job",
     "run_initial_proposal_job",
     "run_synthesize_path_job",
