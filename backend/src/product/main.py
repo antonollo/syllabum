@@ -10,6 +10,7 @@ from product.api.routes.auth import router as auth_router
 from product.api.routes.briefings import router as briefings_router
 from product.api.routes.health import router as health_router
 from product.api.routes.jobs import router as jobs_router
+from product.api.routes.learning_paths import router as learning_paths_router
 from product.config import Settings, get_settings
 from product.infrastructure.db.session import create_db_engine, create_session_factory
 from product.infrastructure.redis import close_redis_client, create_redis_client
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(briefings_router)
+    app.include_router(learning_paths_router)
     app.include_router(jobs_router)
     return app
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 import uuid
 
 from sqlalchemy import select
@@ -131,7 +132,9 @@ class LearningPathRepository:
                         criteria=list(contract_item.acceptance_criteria),
                     )
                 else:  # pragma: no cover - exaustivo pelo contrato discriminado
-                    raise TypeError(f"Unsupported section item: {type(contract_item)!r}")
+                    raise TypeError(
+                        f"Unsupported section item: {type(contract_item)!r}"
+                    )
 
                 section_item.progress = ItemProgress(
                     id=uuid.uuid4(),
@@ -207,13 +210,65 @@ class LearningPathRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def list_for_user(self, *, user_id: uuid.UUID) -> list[LearningPath]:
-        """Lista todas as trilhas do usuário da mais recente para a mais antiga (eager-loaded)."""
+    async def list_for_user(
+        self,
+        *,
+        user_id: uuid.UUID,
+        briefing_id: uuid.UUID | None = None,
+    ) -> list[LearningPath]:
+        """Lista as trilhas do usuário da mais recente para a mais antiga (com filtro opcional por `briefing_id`)."""
         stmt = (
             select(LearningPath)
             .where(LearningPath.user_id == user_id)
             .options(*_TREE_LOAD_OPTIONS)
             .order_by(LearningPath.created_at.desc(), LearningPath.id.desc())
         )
+        if briefing_id is not None:
+            stmt = stmt.where(LearningPath.briefing_id == briefing_id)
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
+
+    async def update_item_progress(
+        self,
+        progress: ItemProgress,
+        *,
+        status: ItemProgressStatus,
+        notes: str | None,
+        deliverable_url: str | None,
+        updated_at: datetime | None = None,
+    ) -> ItemProgress:
+        """Atualiza exclusivamente a linha mutável `item_progress` sem tocar no snapshot estrutural."""
+        now = updated_at or datetime.now(UTC)
+        if status == ItemProgressStatus.DONE:
+            if (
+                progress.status != ItemProgressStatus.DONE.value
+                or progress.completed_at is None
+            ):
+                progress.completed_at = now
+        else:
+            progress.completed_at = None
+
+        progress.status = status.value
+        progress.notes = notes
+        progress.deliverable_url = deliverable_url
+        progress.updated_at = now
+        await self._session.flush()
+        return progress
+
+    async def update_path_status(
+        self,
+        learning_path: LearningPath,
+        *,
+        status: LearningPathStatus,
+        transitioned_at: datetime | None = None,
+    ) -> LearningPath:
+        """Atualiza o status operacional (`COMPLETED` ou `ARCHIVED`) e o respectivo carimbo temporal."""
+        now = transitioned_at or datetime.now(UTC)
+        learning_path.status = status.value
+        if status == LearningPathStatus.COMPLETED:
+            learning_path.completed_at = learning_path.completed_at or now
+        elif status == LearningPathStatus.ARCHIVED:
+            learning_path.archived_at = learning_path.archived_at or now
+        learning_path.updated_at = now
+        await self._session.flush()
+        return learning_path
