@@ -1,2 +1,1 @@
 # Syllabum - Frontend:
-
