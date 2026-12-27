@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,6 +113,8 @@ const QUICK_STACK_SUGGESTIONS = [
 
 export function CreateBriefingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTopic = searchParams.get("topic") ?? "";
   const createMutation = useCreateBriefingMutation();
 
   const [selectedPreset, setSelectedPreset] = useState<string>("intermediate");
@@ -133,7 +135,7 @@ export function CreateBriefingPage() {
   } = useForm<BriefingFormValues>({
     resolver: zodResolver(briefingSchema),
     defaultValues: {
-      topic: "",
+      topic: initialTopic,
       practical_goal: "",
       prior_knowledge: "",
       stack_context: "Python 3.12, PostgreSQL, Docker",

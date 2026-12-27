@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Compass,
@@ -14,52 +13,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useCurrentUser } from "@/features/auth/hooks/useAuth";
 import { useBriefings } from "@/features/briefings/hooks/useBriefings";
+import { useLearningPaths } from "@/features/learning-paths/hooks/useLearningPaths";
 import {
-  learningPathQueryKeys,
-  listLearningPaths,
-} from "@/features/learning-paths/api/learning-paths-api";
-import type { LearningPathSummary } from "@/lib/types";
-
-function formatShortDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
-
-function getPathBadge(path: LearningPathSummary): {
-  label: string;
-  variant: "new" | "progress" | "completed" | "archived";
-} {
-  if (path.status === "COMPLETED") {
-    return { label: "Finalizado", variant: "completed" };
-  }
-  if (path.status === "ARCHIVED") {
-    return { label: "Arquivado", variant: "archived" };
-  }
-  if (path.completed_items === 0) {
-    return { label: "Novo", variant: "new" };
-  }
-  return { label: "Em Andamento", variant: "progress" };
-}
-
-function progressPercent(completed: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.round((completed / total) * 100);
-}
+  formatShortDate,
+  getPathStatusMeta,
+  progressPercent,
+} from "@/features/learning-paths/lib/path-helpers";
 
 export function HomePage() {
   const { data: user } = useCurrentUser();
   const { data: briefings = [] } = useBriefings();
-  const { data: learningPaths = [] } = useQuery({
-    queryKey: learningPathQueryKeys.list(),
-    queryFn: () => listLearningPaths(),
-  });
+  const { data: learningPaths = [] } = useLearningPaths();
 
   const firstName = user?.name.split(/\s+/)[0] || "Estudante";
   const planningBriefings = briefings.filter((b) => b.status === "PLANNING");
@@ -244,7 +208,7 @@ export function HomePage() {
                       </thead>
                       <tbody className="divide-y divide-[#6A6292]/15">
                         {learningPaths.slice(0, 5).map((path) => {
-                          const badge = getPathBadge(path);
+                          const badge = getPathStatusMeta(path);
                           const pct = progressPercent(
                             path.completed_items,
                             path.total_items,

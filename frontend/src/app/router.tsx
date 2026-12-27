@@ -10,19 +10,11 @@ import { CreateBriefingPage } from "@/features/briefings/pages/CreateBriefingPag
 import { PlanningListPage } from "@/features/briefings/pages/PlanningListPage";
 import { ProposalReviewPage } from "@/features/briefings/pages/ProposalReviewPage";
 import { HomePage } from "@/features/dashboard/pages/HomePage";
+import { PerformancePage } from "@/features/dashboard/pages/PerformancePage";
 import { JobProgressPage } from "@/features/jobs/pages/JobProgressPage";
-
-function SectionComingInTask63({ title }: { title: string }) {
-  return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="font-display text-3xl text-[#F4F3FA]">{title}</h1>
-      <p className="mt-2 text-sm text-[#938DB2]">
-        Esta tela será entregue na Task 6.3 (Workspace da Trilha Congelada e
-        Catálogo).
-      </p>
-    </div>
-  );
-}
+import { MyPathsPage } from "@/features/learning-paths/pages/MyPathsPage";
+import { TopicWorkspacePage } from "@/features/learning-paths/pages/TopicWorkspacePage";
+import { TrackHubPage } from "@/features/learning-paths/pages/TrackHubPage";
 
 export function AppRoutes() {
   return (
@@ -44,19 +36,16 @@ export function AppRoutes() {
             element={<ProposalReviewPage />}
           />
           <Route path="/jobs/:jobId" element={<JobProgressPage />} />
+          <Route path="/paths" element={<MyPathsPage />} />
+          <Route path="/paths/:pathId" element={<TrackHubPage />} />
+          <Route path="/performance" element={<PerformancePage />} />
+        </Route>
 
-          {/* Rotas da Task 6.3 */}
+        {/* Workspace denso: rail lateral recolhido + sidebar contextual da trilha */}
+        <Route element={<AppShell defaultCollapsed fullBleed />}>
           <Route
-            path="/paths"
-            element={<SectionComingInTask63 title="Minhas Trilhas" />}
-          />
-          <Route
-            path="/paths/:pathId"
-            element={<SectionComingInTask63 title="Workspace da Trilha" />}
-          />
-          <Route
-            path="/performance"
-            element={<SectionComingInTask63 title="Meu Desempenho" />}
+            path="/paths/:pathId/items/:itemId"
+            element={<TopicWorkspacePage />}
           />
         </Route>
       </Route>

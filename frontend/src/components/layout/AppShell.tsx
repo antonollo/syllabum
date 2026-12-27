@@ -40,6 +40,8 @@ interface NavItem {
 export interface AppShellProps {
   /** Permite que telas densas (ex.: Workspace de estudo) recolham a sidebar principal por padrão. */
   defaultCollapsed?: boolean;
+  /** Remove o padding padrão da área `<main>` para workspaces com sidebar secundária. */
+  fullBleed?: boolean;
   planningCount?: number;
 }
 
@@ -52,6 +54,7 @@ function getInitials(name: string): string {
 
 export function AppShell({
   defaultCollapsed = false,
+  fullBleed = false,
   planningCount,
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -302,16 +305,18 @@ export function AppShell({
 
       {/* Área principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="flex-1 px-6 py-7 lg:px-10">
+        <main className={cn("flex-1", !fullBleed && "px-6 py-7 lg:px-10")}>
           <Outlet />
         </main>
 
-        <footer className="border-t border-[#6A6292]/15 px-6 py-4 text-[11px] text-[#5B5578] lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>Syllabum · Plataforma de Trilhas Práticas (Fase 1 MVP)</span>
-            <span>Sessão protegida via cookie HttpOnly</span>
-          </div>
-        </footer>
+        {!fullBleed && (
+          <footer className="border-t border-[#6A6292]/15 px-6 py-4 text-[11px] text-[#5B5578] lg:px-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>Syllabum · Plataforma de Trilhas Práticas (Fase 1 MVP)</span>
+              <span>Sessão protegida via cookie HttpOnly</span>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   );
