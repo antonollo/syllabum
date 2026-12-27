@@ -57,12 +57,27 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      // 1. GET /auth/me inicial -> 401
-      .mockResolvedValueOnce(jsonResponse({ detail: "Não autenticado." }, 401))
-      // 2. POST /auth/login -> 200 UserPublic
-      .mockResolvedValueOnce(jsonResponse(MOCK_USER, 200))
-      // 3. POST /auth/logout -> 204 No Content
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+
+        if (url.endsWith("/api/v1/auth/me")) {
+          return jsonResponse({ detail: "Não autenticado." }, 401);
+        }
+        if (url.endsWith("/api/v1/auth/login") && method === "POST") {
+          return jsonResponse(MOCK_USER, 200);
+        }
+        if (url.endsWith("/api/v1/auth/logout") && method === "POST") {
+          return new Response(null, { status: 204 });
+        }
+        if (url.endsWith("/api/v1/briefings")) {
+          return jsonResponse([]);
+        }
+        if (url.endsWith("/api/v1/learning-paths")) {
+          return jsonResponse([]);
+        }
+        return jsonResponse({ detail: "Not mocked" }, 404);
+      });
 
     renderAppAt("/login");
 
@@ -77,8 +92,7 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
       await screen.findByRole("heading", { name: /olá, antonio!/i }),
     ).toBeInTheDocument();
 
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+    expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/auth\/login$/),
       expect.objectContaining({
         method: "POST",
@@ -88,14 +102,15 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
 
     // Abre o menu da conta no rodapé da Sidebar e clica em Sair da conta
     await user.click(screen.getByRole("button", { name: /menu da conta/i }));
-    await user.click(await screen.findByRole("menuitem", { name: /sair da conta/i }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /sair da conta/i }),
+    );
 
     expect(
       await screen.findByRole("heading", { name: /bem-vindo de volta/i }),
     ).toBeInTheDocument();
 
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+    expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/auth\/logout$/),
       expect.objectContaining({
         method: "POST",
@@ -128,8 +143,24 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(jsonResponse({ detail: "Não autenticado." }, 401))
-      .mockResolvedValueOnce(jsonResponse(MOCK_USER, 201));
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+
+        if (url.endsWith("/api/v1/auth/me")) {
+          return jsonResponse({ detail: "Não autenticado." }, 401);
+        }
+        if (url.endsWith("/api/v1/auth/register") && method === "POST") {
+          return jsonResponse(MOCK_USER, 201);
+        }
+        if (url.endsWith("/api/v1/briefings")) {
+          return jsonResponse([]);
+        }
+        if (url.endsWith("/api/v1/learning-paths")) {
+          return jsonResponse([]);
+        }
+        return jsonResponse({ detail: "Not mocked" }, 404);
+      });
 
     renderAppAt("/register");
     await screen.findByRole("heading", { name: /criar sua conta/i });
@@ -143,12 +174,20 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
       screen.getByRole("button", { name: /criar conta e começar a descobrir/i }),
     );
 
-    expect(await screen.findByText(/as senhas não coincidem/i)).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1); // apenas GET /me
+    expect(
+      await screen.findByText(/as senhas não coincidem/i),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/auth\/register$/),
+      expect.anything(),
+    );
 
     // Corrige confirmação e reenvia
     await user.clear(screen.getByLabelText(/confirmar senha/i));
-    await user.type(screen.getByLabelText(/confirmar senha/i), "SenhaSegura123");
+    await user.type(
+      screen.getByLabelText(/confirmar senha/i),
+      "SenhaSegura123",
+    );
     await user.click(
       screen.getByRole("button", { name: /criar conta e começar a descobrir/i }),
     );
@@ -158,8 +197,7 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
     ).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenNthCalledWith(
-        2,
+      expect(fetchMock).toHaveBeenCalledWith(
         expect.stringMatching(/\/api\/v1\/auth\/register$/),
         expect.objectContaining({
           method: "POST",
@@ -175,9 +213,13 @@ describe("Fluxo de autenticação e guardas de rota (Task 6.1)", () => {
   });
 
   it("redireciona usuário já autenticado para fora de /login (GuestOnly)", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      jsonResponse(MOCK_USER, 200),
-    );
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/me")) return jsonResponse(MOCK_USER, 200);
+      if (url.endsWith("/api/v1/briefings")) return jsonResponse([]);
+      if (url.endsWith("/api/v1/learning-paths")) return jsonResponse([]);
+      return jsonResponse({ detail: "Not mocked" }, 404);
+    });
 
     renderAppAt("/login");
 

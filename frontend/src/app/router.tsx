@@ -1,62 +1,24 @@
-import { Sparkles } from "lucide-react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   GuestOnly,
   RequireAuth,
 } from "@/features/auth/components/RouteGuards";
-import { useCurrentUser } from "@/features/auth/hooks/useAuth";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
+import { CreateBriefingPage } from "@/features/briefings/pages/CreateBriefingPage";
+import { PlanningListPage } from "@/features/briefings/pages/PlanningListPage";
+import { ProposalReviewPage } from "@/features/briefings/pages/ProposalReviewPage";
+import { HomePage } from "@/features/dashboard/pages/HomePage";
+import { JobProgressPage } from "@/features/jobs/pages/JobProgressPage";
 
-function AuthenticatedHomePlaceholder() {
-  const { data: user } = useCurrentUser();
-  const firstName = user?.name.split(/\s+/)[0] || "Estudante";
-
-  return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="font-display text-4xl tracking-tight text-[#F4F3FA]">
-          Olá, {firstName}!
-        </h1>
-        <p className="mt-1.5 text-sm text-[#938DB2]">
-          O que podemos descobrir juntos hoje?
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-[#8B7CFF]" />
-              <span>Sessão autenticada ativa</span>
-            </CardTitle>
-            <p className="text-xs text-[#938DB2]">
-              Conectado como <span className="text-[#D8D4FE]">{user?.email}</span>.
-              As telas de Briefing, Propostas e Execução entram nas Tasks 6.2 e 6.3.
-            </p>
-          </div>
-          <Badge variant="new">Ativo</Badge>
-        </CardHeader>
-        <CardContent>
-          <Button asChild size="sm">
-            <Link to="/briefings/new">Iniciar novo Briefing</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function SectionComingInNextTask({ title }: { title: string }) {
+function SectionComingInTask63({ title }: { title: string }) {
   return (
     <div className="mx-auto max-w-4xl">
       <h1 className="font-display text-3xl text-[#F4F3FA]">{title}</h1>
       <p className="mt-2 text-sm text-[#938DB2]">
-        Esta área será preenchida na próxima tarefa da Fase 6.
+        Esta tela será entregue na Task 6.3 (Workspace da Trilha Congelada e
+        Catálogo).
       </p>
     </div>
   );
@@ -74,22 +36,27 @@ export function AppRoutes() {
       {/* Rotas privadas (exigem sessão HttpOnly válida) */}
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          <Route index element={<AuthenticatedHomePlaceholder />} />
+          <Route index element={<HomePage />} />
+          <Route path="/planning" element={<PlanningListPage />} />
+          <Route path="/briefings/new" element={<CreateBriefingPage />} />
+          <Route
+            path="/briefings/:briefingId/proposals"
+            element={<ProposalReviewPage />}
+          />
+          <Route path="/jobs/:jobId" element={<JobProgressPage />} />
+
+          {/* Rotas da Task 6.3 */}
           <Route
             path="/paths"
-            element={<SectionComingInNextTask title="Minhas Trilhas" />}
+            element={<SectionComingInTask63 title="Minhas Trilhas" />}
           />
           <Route
-            path="/planning"
-            element={<SectionComingInNextTask title="Em Planejamento" />}
+            path="/paths/:pathId"
+            element={<SectionComingInTask63 title="Workspace da Trilha" />}
           />
           <Route
             path="/performance"
-            element={<SectionComingInNextTask title="Meu Desempenho" />}
-          />
-          <Route
-            path="/briefings/new"
-            element={<SectionComingInNextTask title="Novo Briefing" />}
+            element={<SectionComingInTask63 title="Meu Desempenho" />}
           />
         </Route>
       </Route>

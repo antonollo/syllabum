@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useCurrentUser, useLogoutMutation } from "@/features/auth/hooks/useAuth";
+import { useBriefings } from "@/features/briefings/hooks/useBriefings";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -56,7 +57,11 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
+  const { data: briefings } = useBriefings();
   const logoutMutation = useLogoutMutation();
+  const resolvedPlanningCount =
+    planningCount ??
+    briefings?.filter((briefing) => briefing.status === "PLANNING").length;
 
   // Atalho de teclado `C` para criar nova trilha (ignorado dentro de inputs/textareas)
   useEffect(() => {
@@ -100,7 +105,7 @@ export function AppShell({
       to: "/planning",
       label: "Em Planejamento",
       icon: FileClock,
-      badgeCount: planningCount,
+      badgeCount: resolvedPlanningCount,
     },
     { to: "/performance", label: "Meu Desempenho", icon: Star },
   ];
